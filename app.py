@@ -55,12 +55,34 @@ def make_model_input(values: dict, expected_features: list[str]) -> pd.DataFrame
     )
 
 
+# Nilai yang dikirim ke model -> label yang ditampilkan (sesuai florida_heart_clean.csv)
+SEX_OPTIONS = {"Male": "Laki-laki", "Female": "Perempuan"}
+RACE_OPTIONS = {
+    "White": "Kulit putih, non-Hispanik",
+    "Black": "Kulit hitam, non-Hispanik",
+    "AmerIndian": "Indian Amerika / Penduduk asli Alaska, non-Hispanik",
+    "Asian": "Asia, non-Hispanik",
+    "NHPI": "Penduduk asli Hawaii / Kepulauan Pasifik, non-Hispanik",
+    "Other": "Ras lain, non-Hispanik",
+    "Multiracial": "Multiras, non-Hispanik",
+    "Hispanic": "Hispanik",
+}
+SMOKING_OPTIONS = {"Never": "Tidak pernah merokok", "Former": "Mantan perokok", "Current": "Perokok aktif"}
+INCOME_OPTIONS = {1: "1 (terendah)", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7 (tertinggi)"}
+GEN_HEALTH_OPTIONS = {1: "Prima", 2: "Sangat baik", 3: "Baik", 4: "Cukup", 5: "Buruk"}
+DIABETES_OPTIONS = {0: "Tidak", 1: "Pradiabetes / borderline", 2: "Ya"}
+
+
+def coded_select(label, options, default):
+    keys = list(options)
+    return st.selectbox(label, keys, index=keys.index(default), format_func=options.get)
+
+
+def yes_no(label):
+    return st.selectbox(label, [0, 1], format_func=lambda x: "Ya" if x else "Tidak")
+
+
 st.title("Heart Disease Prediction")
-st.caption("IS411 Data Modelling — Kelompok 5")
-st.write(
-    "Aplikasi demonstrasi untuk memperkirakan kemungkinan kelas "
-    "`HEART_DISEASE` berdasarkan fitur kesehatan dan gaya hidup."
-)
 
 try:
     pipeline, FEATURES = load_model()
@@ -74,102 +96,51 @@ except Exception as exc:
     st.error(f"Gagal memuat model: {exc}")
     st.stop()
 
-st.info(
-    "Pilih jawaban berdasarkan label yang tersedia. Aplikasi akan "
-    "mengubah pilihan tersebut menjadi kode numerik yang dibutuhkan model."
-)
-
 with st.form("prediction_form"):
     st.subheader("Profil responden")
 
     col1, col2 = st.columns(2)
     with col1:
-        age = st.number_input("AGE", min_value=18, max_value=100, value=45, step=1,
-                              help="Usia dalam tahun, sesuai kolom AGE pada dataset.")
-        sex_options = {"Laki-laki": 1, "Perempuan": 2}
-        sex_label = st.selectbox("Jenis kelamin", list(sex_options))
-        sex = sex_options[sex_label]
-
-        race_options = {
-            "White, non-Hispanic": 1,
-            "Black, non-Hispanic": 2,
-            "American Indian / Alaska Native": 3,
-            "Asian": 4,
-            "Native Hawaiian / Pacific Islander": 5,
-            "Other race, non-Hispanic": 6,
-            "Multiracial, non-Hispanic": 7,
-            "Hispanic": 8,
-            "Tidak diketahui / tidak menjawab": 9,
-        }
-        race_label = st.selectbox("Ras / etnis", list(race_options))
-        race = race_options[race_label]
-
-        smoking_options = {"Tidak": 0, "Ya": 1}
-        smoking_label = st.selectbox("Pernah merokok 100+ batang seumur hidup?", list(smoking_options))
-        smoking = smoking_options[smoking_label]
-
-        income_options = {
-            "Kurang dari $10.000": 1,
-            "$10.000–$14.999": 2,
-            "$15.000–$19.999": 3,
-            "$20.000–$24.999": 4,
-            "$25.000–$34.999": 5,
-            "$35.000–$49.999": 6,
-            "$50.000–$74.999": 7,
-            "$75.000 atau lebih": 8,
-            "Tidak tahu": 77,
-            "Tidak menjawab": 99,
-        }
-        income_label = st.selectbox("Pendapatan rumah tangga tahunan", list(income_options), index=4)
-        income = income_options[income_label]
-
-        health_options = {
-            "Sangat baik": 1,
-            "Baik sekali": 2,
-            "Baik": 3,
-            "Cukup": 4,
-            "Buruk": 5,
-            "Tidak tahu": 7,
-            "Tidak menjawab": 9,
-        }
-        health_label = st.selectbox("Kondisi kesehatan secara umum", list(health_options), index=2)
-        gen_health = health_options[health_label]
-
-        diabetes_options = {"Tidak": 0, "Ya": 1}
-        diabetes_label = st.selectbox("Diabetes", list(diabetes_options))
-        diabetes = diabetes_options[diabetes_label]
+        age = st.number_input("Usia", min_value=18, max_value=100, value=45, step=1)
+        sex = coded_select("Jenis Kelamin", SEX_OPTIONS, "Male")
+        race = coded_select("Ras/Etnis", RACE_OPTIONS, "White")
+        smoking = coded_select("Status Merokok", SMOKING_OPTIONS, "Never")
+        income = coded_select("Tingkat Pendapatan Rumah Tangga", INCOME_OPTIONS, 5)
+        gen_health = coded_select("Kesehatan Umum", GEN_HEALTH_OPTIONS, 3)
+        diabetes = coded_select("Diabetes", DIABETES_OPTIONS, 0)
     with col2:
-        sleep_hours = st.number_input("SLEEP_HOURS", min_value=0.0, max_value=24.0,
-                                      value=7.0, step=0.5)
+        sleep_hours = st.number_input("Waktu Tidur", min_value=0.0, max_value=24.0,
+                                      value=7.0, step=0.5, help="Rata-rata jam tidur per hari.")
         phys_unhealthy_days = st.number_input(
-            "PHYS_UNHEALTHY_DAYS", min_value=0.0, max_value=30.0, value=0.0, step=1.0
+            "Jumlah Hari Kesehatan Fisik Buruk", min_value=0.0, max_value=30.0, value=0.0, step=1.0,
+            help="Dalam 30 hari terakhir.",
         )
         poor_health_days_total = st.number_input(
-            "POOR_HEALTH_DAYS_TOTAL", min_value=0.0, max_value=30.0, value=0.0, step=1.0
+            "Total Hari Kesehatan Buruk", min_value=0.0, max_value=30.0, value=0.0, step=1.0,
+            help="Dalam 30 hari terakhir.",
         )
         comorbidity_count = st.number_input(
-            "COMORBIDITY_COUNT", min_value=0, max_value=20, value=0, step=1
+            "Jumlah Penyakit Penyerta", min_value=0, max_value=20, value=0, step=1
         )
         cardio_risk_count = st.number_input(
-            "CARDIO_RISK_COUNT", min_value=0, max_value=20, value=0, step=1
+            "Jumlah Faktor Risiko Jantung", min_value=0, max_value=20, value=0, step=1
         )
 
     st.subheader("Kondisi kesehatan")
-    yes_no_help = "Gunakan 1 untuk Ya dan 0 untuk Tidak, sesuai pengkodean dataset."
     col3, col4 = st.columns(2)
     with col3:
-        high_bp = st.selectbox("HIGH_BP", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        high_chol = st.selectbox("HIGH_CHOL", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        phys_active = st.selectbox("PHYS_ACTIVE", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        has_insurance = st.selectbox("HAS_INSURANCE", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        checkup_past_year = st.selectbox("CHECKUP_PAST_YEAR", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        diff_walking = st.selectbox("DIFF_WALKING", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
+        high_bp = yes_no("Tekanan Darah Tinggi")
+        high_chol = yes_no("Kolesterol Tinggi")
+        phys_active = yes_no("Aktif Secara Fisik")
+        has_insurance = yes_no("Memiliki Asuransi Kesehatan")
+        checkup_past_year = yes_no("Pemeriksaan Kesehatan dalam Setahun Terakhir")
+        diff_walking = yes_no("Kesulitan Berjalan")
     with col4:
-        copd = st.selectbox("COPD", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        kidney_disease = st.selectbox("KIDNEY_DISEASE", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        depression = st.selectbox("DEPRESSION", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        arthritis = st.selectbox("ARTHRITIS", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
-        cancer_ever = st.selectbox("CANCER_EVER", [0, 1], format_func=lambda x: "Tidak (0)" if x == 0 else "Ya (1)", help=yes_no_help)
+        copd = yes_no("PPOK (Penyakit Paru Obstruktif Kronis)")
+        kidney_disease = yes_no("Penyakit Ginjal")
+        depression = yes_no("Depresi")
+        arthritis = yes_no("Artritis")
+        cancer_ever = yes_no("Pernah Menderita Kanker")
 
     submitted = st.form_submit_button("Predict", type="primary", use_container_width=True)
 
@@ -232,9 +203,3 @@ if submitted:
 
     except Exception as exc:
         st.error(f"Tidak dapat membuat prediksi: {exc}")
-
-st.divider()
-st.caption(
-    "Educational project only · Model trained on the Florida BRFSS-derived dataset · "
-    "Not intended for medical diagnosis."
-)
