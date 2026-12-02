@@ -75,10 +75,8 @@ except Exception as exc:
     st.stop()
 
 st.info(
-    "Masukkan nilai dengan skema/kode yang sama seperti dataset "
-    "`florida_heart_clean.csv`. Untuk variabel kategori berkode angka "
-    "(misalnya SEX, RACE, SMOKING, INCOME, dan GEN_HEALTH), gunakan kode "
-    "asli dari dataset, bukan label teks."
+    "Pilih jawaban berdasarkan label yang tersedia. Aplikasi akan "
+    "mengubah pilihan tersebut menjadi kode numerik yang dibutuhkan model."
 )
 
 with st.form("prediction_form"):
@@ -88,12 +86,58 @@ with st.form("prediction_form"):
     with col1:
         age = st.number_input("AGE", min_value=18, max_value=100, value=45, step=1,
                               help="Usia dalam tahun, sesuai kolom AGE pada dataset.")
-        sex = st.number_input("SEX (kode dataset)", min_value=0, value=1, step=1)
-        race = st.number_input("RACE (kode dataset)", min_value=0, value=1, step=1)
-        smoking = st.number_input("SMOKING (kode dataset)", min_value=0, value=0, step=1)
-        income = st.number_input("INCOME (kode dataset)", min_value=0, value=5, step=1)
-        gen_health = st.number_input("GEN_HEALTH (kode dataset)", min_value=0, value=3, step=1)
-        diabetes = st.number_input("DIABETES (kode dataset)", min_value=0, value=0, step=1)
+        sex_options = {"Laki-laki": 1, "Perempuan": 2}
+        sex_label = st.selectbox("Jenis kelamin", list(sex_options))
+        sex = sex_options[sex_label]
+
+        race_options = {
+            "White, non-Hispanic": 1,
+            "Black, non-Hispanic": 2,
+            "American Indian / Alaska Native": 3,
+            "Asian": 4,
+            "Native Hawaiian / Pacific Islander": 5,
+            "Other race, non-Hispanic": 6,
+            "Multiracial, non-Hispanic": 7,
+            "Hispanic": 8,
+            "Tidak diketahui / tidak menjawab": 9,
+        }
+        race_label = st.selectbox("Ras / etnis", list(race_options))
+        race = race_options[race_label]
+
+        smoking_options = {"Tidak": 0, "Ya": 1}
+        smoking_label = st.selectbox("Pernah merokok 100+ batang seumur hidup?", list(smoking_options))
+        smoking = smoking_options[smoking_label]
+
+        income_options = {
+            "Kurang dari $10.000": 1,
+            "$10.000–$14.999": 2,
+            "$15.000–$19.999": 3,
+            "$20.000–$24.999": 4,
+            "$25.000–$34.999": 5,
+            "$35.000–$49.999": 6,
+            "$50.000–$74.999": 7,
+            "$75.000 atau lebih": 8,
+            "Tidak tahu": 77,
+            "Tidak menjawab": 99,
+        }
+        income_label = st.selectbox("Pendapatan rumah tangga tahunan", list(income_options), index=4)
+        income = income_options[income_label]
+
+        health_options = {
+            "Sangat baik": 1,
+            "Baik sekali": 2,
+            "Baik": 3,
+            "Cukup": 4,
+            "Buruk": 5,
+            "Tidak tahu": 7,
+            "Tidak menjawab": 9,
+        }
+        health_label = st.selectbox("Kondisi kesehatan secara umum", list(health_options), index=2)
+        gen_health = health_options[health_label]
+
+        diabetes_options = {"Tidak": 0, "Ya": 1}
+        diabetes_label = st.selectbox("Diabetes", list(diabetes_options))
+        diabetes = diabetes_options[diabetes_label]
     with col2:
         sleep_hours = st.number_input("SLEEP_HOURS", min_value=0.0, max_value=24.0,
                                       value=7.0, step=0.5)
