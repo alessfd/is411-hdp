@@ -3,13 +3,6 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-
-# ---------------------------------------------------------
-# Heart Disease Prediction — IS411 Group 5
-# Model artifact: {"pipeline": fitted sklearn Pipeline,
-#                  "features": list[str]}
-# ---------------------------------------------------------
-
 st.set_page_config(
     page_title="Prediksi Penyakit Jantung",
     page_icon="❤️",
@@ -160,10 +153,11 @@ def coded_select(label, options, default):
 
 
 def yes_no(label, help_text=None):
-    return st.selectbox(
+    return st.radio(
         label,
         [0, 1],
         format_func=lambda value: "Ya" if value else "Tidak",
+        horizontal=True,
         help=help_text,
     )
 
@@ -391,13 +385,6 @@ if submitted:
                 "Model mengklasifikasikan responden ke kelas negatif "
                 "penyakit jantung."
             )
-
-        st.caption(
-            "Skor merupakan keluaran model berdasarkan pola pada data "
-            "pelatihan, bukan probabilitas klinis yang tervalidasi. "
-            "Hasil ini bukan diagnosis medis dan tidak menggantikan "
-            "konsultasi dengan tenaga kesehatan."
-        )
 
         with st.expander(
             "Lihat ringkasan fitur yang dikirim ke model"
